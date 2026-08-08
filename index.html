@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gênio Quiz - Dia dos Pais</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .quiz-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 600px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      padding: 30px;
+      text-align: center;
+    }
+
+    .header-title {
+      font-size: 1.2rem;
+      color: #666;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .question-title {
+      font-size: 1.4rem;
+      color: #1e3c72;
+      margin-bottom: 25px;
+      line-height: 1.4;
+    }
+
+    .interactive-num {
+      cursor: pointer;
+      text-decoration: underline;
+      color: #d9534f;
+    }
+
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn-option {
+      background: #f8f9fa;
+      border: 2px solid #e9ecef;
+      border-radius: 10px;
+      padding: 14px 20px;
+      font-size: 1rem;
+      color: #333;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .btn-option:hover {
+      background: #e2e8f0;
+      border-color: #cbd5e1;
+      transform: translateY(-2px);
+    }
+
+    .btn-restart {
+      background: #ff4757;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+
+    .btn-restart:hover {
+      background: #ff6b81;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .result-screen h2 {
+      font-size: 2rem;
+      margin-bottom: 15px;
+    }
+
+    .result-screen.fail h2 { color: #ff4757; }
+    .result-screen.win h2 { color: #2ed573; }
+  </style>
+</head>
+<body>
+
+  <div class="quiz-card">
+    <!-- Tela do Quiz -->
+    <div id="quiz-screen">
+      <div class="header-title" id="question-number">Questão 1</div>
+      <h2 class="question-title" id="question-text">Carregando pergunta...</h2>
+      <div class="options-grid" id="options-container"></div>
+    </div>
+
+    <!-- Tela de Game Over / Vitória -->
+    <div id="result-screen" class="result-screen hidden">
+      <h2 id="result-title">ERRROU!</h2>
+      <p id="result-msg">Você errou na lógica paterna!</p>
+      <button class="btn-restart" onclick="restartQuiz()">Tentar Novamente 🔄</button>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        title: "O que todo pai responde quando você pede para comprar algo no mercado?",
+        options: [
+          "\"Com certeza, meu filho!\"",
+          "\"Na volta a gente compra.\"",
+          "\"Pergunta para a sua mãe.\"",
+          "As alternativas 'Na volta a gente compra' e 'Pergunta pra sua mãe' são verdades."
+        ],
+        correct: 3
+      },
+      {
+        title: "O pai da Julia tem 5 filhas: Lala, Lela, Lila, Lola e...?",
+        options: ["Lula", "Luma", "Julia", "Lura"],
+        correct: 2
+      },
+      {
+        title: "Quantos segundos um pai demora para dormir após sentar no sofá e dizer que vai 'assistir ao jornal'?",
+        options: [
+          "10 segundos",
+          "2 minutos",
+          "Ele não dormiu, só estava 'olhando com o olho fechado'",
+          "1 hora"
+        ],
+        correct: 2
+      },
+      {
+        title: "Qual é a temperatura correta do ar-condicionado segundo qualquer pai?",
+        options: ["18°C", "22°C", "24°C", "Desligado (para não gastar energia)"],
+        correct: 3
+      },
+      {
+        title: "Complete a frase sagrada pronunciada por 100% dos pais: \"Você não é...\"",
+        options: [
+          "...obrigado a nada.",
+          "...todo mundo.",
+          "...adivinho.",
+          "...rico."
+        ],
+        correct: 1
+      },
+      {
+        title: "Se você deixar a luz do quarto acesa ao sair por 5 minutos, o que acontece?",
+        options: [
+          "A conta de luz vem R$ 5.000,00 mais cara",
+          "O pai sente um tremor na força",
+          "Você ouve um eco: 'Restaço de luz aceso!'",
+          "Todas as alternativas anteriores"
+        ],
+        correct: 3
+      },
+      {
+        title: "Onde está a resposta desta questão <span id='secret-7' class='interactive-num'>7</span>?",
+        options: [
+          "Na opção A",
+          "Na opção B",
+          "No número 7 do título da questão",
+          "Na churrasqueira"
+        ],
+        correct: 2,
+        isTrickQuestion: true
+      }
+    ];
+
+    let currentQuestion = 0;
+
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const questionNumElem = document.getElementById("question-number");
+    const questionTextElem = document.getElementById("question-text");
+    const optionsContainer = document.getElementById("options-container");
+    const resultTitle = document.getElementById("result-title");
+    const resultMsg = document.getElementById("result-msg");
+
+    function loadQuestion() {
+      const q = questions[currentQuestion];
+      questionNumElem.innerText = `Questão ${currentQuestion + 1} de ${questions.length}`;
+      questionTextElem.innerHTML = q.title;
+      optionsContainer.innerHTML = "";
+
+      // Se for a pegadinha da questão 7, adiciona o evento de clique direto no número 7
+      if (q.isTrickQuestion) {
+        setTimeout(() => {
+          const secretElem = document.getElementById("secret-7");
+          if (secretElem) {
+            secretElem.onclick = () => checkAnswer(2);
+          }
+        }, 50);
+      }
+
+      q.options.forEach((opt, index) => {
+        const btn = document.createElement("button");
+        btn.className = "btn-option";
+        btn.innerText = opt;
+        btn.onclick = () => checkAnswer(index);
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(selectedIndex) {
+      const q = questions[currentQuestion];
+
+      if (selectedIndex === q.correct) {
+        currentQuestion++;
+        if (currentQuestion < questions.length) {
+          loadQuestion();
+        } else {
+          showWin();
+        }
+      } else {
+        showFail();
+      }
+    }
+
+    function showFail() {
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+      resultScreen.className = "result-screen fail";
+      resultTitle.innerText = "❌ VOCÊ ERROU!";
+      resultMsg.innerText = `Como manda a regra do Gênio Quiz: errou, voltou do começo!`;
+    }
+
+    function showWin() {
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+      resultScreen.className = "result-screen win";
+      resultTitle.innerText = "🏆 PARABÉNS!";
+      resultMsg.innerText = "Você provou ser um verdadeiro mestre no conhecimento da mente paterna!";
+    }
+
+    function restartQuiz() {
+      currentQuestion = 0;
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      loadQuestion();
+    }
+
+    // Inicializa o jogo
+    loadQuestion();
+  </script>
+</body>
+</html>
